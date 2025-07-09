@@ -24,6 +24,7 @@ Use ADC & DAC IC/modules with serial interface, preferably I2C.
 
 ## Digital
 Robust digital inputs with suitable voltage level thresholds (TBD).
+
 PWM inputs. Up to 2kHz??
 
 ## CAN expansion
