@@ -18,8 +18,8 @@ Under discussion in [this thread.](https://github.com/martinroger/VXDash/discuss
 - For 8 channels multiplexing, TI TCA9554(A) is a good candidate.
 
 ## Opto-isolator arrays
-- Some active highs and lows on the car seem to be monitored by other ECUs (e.g. ABS telltale) for open-circuit conditions or short circuit conditions. It might be best to emulate an actual LED/bulb "by hardware" using opto-isolators, with sufficient CTR to get clean hi/lo level snapping with short transients. 
-**- TODO : refresh the selection of opto-isolator in the BOM, this unit might be a bit "aged".** New Diodes Inc DPC817 series, cheap and good stock.
+- Some active highs and lows on the car seem to be monitored by other ECUs (e.g. ABS telltale) for open-circuit conditions or short circuit conditions. It might be best to emulate an actual LED/bulb "by hardware" using opto-isolators, with sufficiently high CTR (e.g. 63-125% with Vf ~ 1.35V)  to get clean hi/lo level snapping with short transients. 
+- ** TODO : refresh the selection of opto-isolator in the BOM, this unit might be a bit "aged".** -> New Diodes Inc DPC817 series, cheap and good stock.
 
 ## CMOS buffer (CD74HC4050)
 - For pulse trains and PWM signals, fast transmit characteristics and high noise immunity are desirable.
