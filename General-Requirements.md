@@ -19,12 +19,13 @@ To allow for either DIY component assembly or fully assembled by JLCPCB, PCBway,
 * Generally preferred are 2-core ESP32 MCUs featuring at least the following drivers : 
     * TWAI driver for CANBus support
     * I2C driver (predominantly in master mode)
-    * UART
-    * MCPWM in capture mode
+    * UART optionally available for debugging
+    * MCPWM in capture mode for pulse frequency and duty cycle measurements
 # I/O Interfaces
 * All ESD and over-voltage protected (unless built into ICs/Modules).
-* Unused GPIOs should be exposed to headers for potential later uses (e.g. LEDPWM for a shift-light, RGB LEDs...)
-* Stretch target : IOs should be defined in a YAML file ? (Does that make sense for all?)
+* Original Hi/Lows from the vehicle should be available unfiltered on an internal connector
+* Internal I2C bus should be reachable for possible extensions
+
 ## Analogue
 * Avoid embedded ADC channels on ESP32 MCU, because of calibration and noise issues
 * Prefer ADC & DAC IC/modules with serial interface, preferably I2C
@@ -36,18 +37,20 @@ To allow for either DIY component assembly or fully assembled by JLCPCB, PCBway,
     * Two selectable ranges : 0-270Ohm and 0-2700Ohm 
     * Sensor range user selectable per-input in configuration file
     * Sensor circuit will be scalable and determined by selected configuration.
-    * General principle is to use constant-current source that can be adjusted over I2C (TBD)
+    * General principle is to use constant-current source that can be adjusted by switching the Rsense via GPIO 
+* Active high and lows
+    * Current sink circuits should be used on essential telltales to prevent "Telltale malfunction" errors being raised in vehicle ECUs (e.g. ABS or Airbag ECU) 
 
 ## Digital
 * Slow/latching inputs : 
     * For slow digital inputs that do not have special functionalities (e.g. slow active highs/lows, but not BTN), they should be routed through an I2C IO Expander like those of the 16bit TCA95XX family
-    * Critical slow digital inputs should be routed directly to MCU GPIOs after proper protection and level latching (e.g. input button, indicators)
+    * Critical slow digital inputs should be routed directly to MCU GPIOs after proper protection and level latching (e.g. input button, high-beams)
 * Fast/cyclic inputs : 
     * Hardware design should protect for capability of measuring at least up to 2kHz square pulses (stretch target to 5kHz)
-    * Inputs should be routed through a fast buffer system, such as CD74HC4050 after protection, directly to MCU GPIO running a MCPWM internal driver
+    * Inputs should be routed through a fast buffer system, such as CD74HC4050 after protection, directly to MCU GPIO running a MCPWM internal driver for frequency and duty cycle capture
 
 ## TWAI / CAN bus implementation
-* The base instrument cluster should be at iso-capacity with the original unit in terms of IOs : 
+* The base instrument cluster should be broadcasting over CAN at iso-capacity with the original unit in terms of IOs : 
     * 5 Active highs
     * 10 Active lows
     * 1 0-270Ohm resistive analogue sense
@@ -56,24 +59,29 @@ To allow for either DIY component assembly or fully assembled by JLCPCB, PCBway,
     * 1 Voltage sense (12V level sensing)
 * Extension of the data displayed on the dash should be possible if the end user desires
 * Additional data (e.g. oil temperature, oil pressure etc ) shall be fetched to the dash via a dedicated CANbus (non-FD, 500kBit/s) that is terminated at the interface board
-* Additionally, data measured by the main Dash PCB (e.g. speed, rpm) should be broadcast on the same CANBus
 * A dedicated 4P connector will be available for this CanBUS, and comes pre-fitted with a termination cap.
+* The CANbus connector should feature CAN H, CAN L, GND and a passthrough of the ignition wire (no more than 10A through) for extension boards.
+* The dash should also broadcast over CAN its internal state, for easy debugging and maintaining the driver aware of hardware failures
 * Extension "ECUs" should reuse as much as possible from the design of the interface board, especially in terms of sensing methods.
-
+* The implementation should release a DBC file for clarity and ease of update (see software GIT).
 
 # UI
 ## Screens
 * 2x Circular screens, max external diameter ~96mm (approx 3.4inches)
 * Each screen has its own MCU (base option ESP32-S3)
 * Data feed to/from screens is served by aforementioned CANBus 
-* Power supply of the screens is provided by the main interface board at 5V, with separate converter for each screen for redundancy purposes
-* UI development is based on LVGL 9.3
+* Power supply of the screens is provided by the main interface board at 5V, with separate converter circuits for each screen for redundancy purposes
+* UI development is based on LVGL 9.4
 * Initial solution relies on [Waveshare's all in one 2.8in circular screens](https://www.waveshare.com/esp32-s3-touch-lcd-2.8c.htm), however power supply design on the interface board shall protect for higher-performance ESP32-P4 screens (developed in a second phase)
-* If touch inputs are available, they should be usable for resetting min/max trackers and similar elements.
+* If touch inputs are available, they should be usable for accessing settings
+* The displays should feature a night mode and a day mode, with adjustable brightness for each, persisting between ignition cycles, and lockable manually
+* The user should be able to switch easily from miles-per-hour to kilometers-per-hour.
 
 ##  Configuration & OTA update
-* Minimal requirement is for USB/UART update
-* Strech targets for Wifi-based OTA update, and further stretch to CAN-based update capabilities
-* Stretch target for configuration of visible elements via an embedded YAML or JSON file, possibly editable over BT.
+* Direct USB port to be present internally to allow direct flashing
+* Factory app living on `factory` partition to perform essential tasks, such as setting some calibration values, updating the running software, diagnosing basic issues. Served as a webpage on a Wifi AP when the dash is set to this special mode using a combination of inputs at start-up ("escape sequence").
+* A minima, the displays should be updatable over CAN using a ISO-TP like, "proto-UDS" protocol, served from the interface (ITF) board in factory mode. 
+* Any OTA should use the OTA api for image validation
+* A delivery mechanism should exist to also update factory apps, for which no OTA or Rollback capabilities are needed.
 
 

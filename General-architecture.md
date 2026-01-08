@@ -1,3 +1,6 @@
+
+**TO BE UPDATED** 
+
 # General architecture functional block diagrams
 
 [[/img/interfaceBoardFuncMap.png|Functional map for the interface board]]
